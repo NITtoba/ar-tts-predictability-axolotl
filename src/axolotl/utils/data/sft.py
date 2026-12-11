@@ -1,3 +1,9 @@
+# Modified by Kaito Ogasawara for ar-tts-predictability.
+#
+# Modifications:
+# - Added preparation of semantic-only TTS samples.
+# - Wrapped training data for runtime ruby dropout.
+
 """Data handling specific to SFT."""
 
 import functools
@@ -15,7 +21,11 @@ from datasets import (
 from transformers import PreTrainedTokenizer, ProcessorMixin
 
 from axolotl.prompters import Prompter
+from axolotl.utils.data.dynamic_inline_reading_text import (
+    wrap_dynamic_inline_reading_text_dataset,
+)
 from axolotl.utils.data.lock import FileLockLoader
+from axolotl.utils.data.semantic_only import prepare_semantic_only_dataset
 from axolotl.utils.data.shared import (
     create_train_validation_split,
     datasets_with_name_generator,
@@ -118,6 +128,8 @@ def _prepare_standard_dataset(
         )
     else:
         total_num_steps = calculate_total_num_steps(cfg, train_dataset)
+
+    train_dataset = wrap_dynamic_inline_reading_text_dataset(train_dataset, tokenizer)
     LOG.info(f"Maximum number of steps set at {total_num_steps}")
     return train_dataset, eval_dataset, total_num_steps, prompters
 
@@ -405,6 +417,19 @@ def _load_and_process_single_dataset(
         shards_idx = dataset_config.get("shards_idx", 0)
         dataset = dataset.shuffle(seed=seed).shard(
             num_shards=dataset_config.shards, index=shards_idx
+        )
+
+    if d_base_type == "semantic-only":
+        if not isinstance(dataset, Dataset):
+            raise ValueError(
+                "`type: semantic-only` only supports non-streaming datasets."
+            )
+        dataset = prepare_semantic_only_dataset(
+            dataset=dataset,
+            dataset_config=dataset_config,
+            tokenizer=tokenizer,
+            process_count=cfg.dataset_num_proc,
+            keep_in_memory=cfg.dataset_keep_in_memory is True,
         )
 
     # Apply dataset wrapper

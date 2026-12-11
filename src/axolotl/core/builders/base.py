@@ -12,6 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# Modified by Kaito Ogasawara for ar-tts-predictability.
+#
+# Modifications:
+# - Registered callbacks provided by the training dataset.
+
 """Base class for trainer builder"""
 
 import abc
@@ -195,6 +200,8 @@ class TrainerBuilderBase(abc.ABC):
                     if cb
                 ]
             )
+        if self.train_dataset and hasattr(self.train_dataset, "get_trainer_callbacks"):
+            callbacks.extend(self.train_dataset.get_trainer_callbacks())
         return callbacks
 
     def hook_pre_create_training_args(self, training_arguments_kwargs):

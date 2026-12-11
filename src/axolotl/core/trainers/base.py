@@ -1,3 +1,8 @@
+# Modified by Kaito Ogasawara for ar-tts-predictability.
+#
+# Modifications:
+# - Included dataset-provided metrics in training logs.
+
 """Module for customized trainers"""
 
 from __future__ import annotations
@@ -618,6 +623,7 @@ class AxolotlTrainer(
         # logs either has 'loss' or 'eval_loss'
         train_eval = "train" if "loss" in logs else "eval"
         metric_ndigits = int(os.getenv("AXOLOTL_METRIC_NDIGITS", "5"))
+        self._add_train_dataset_log_metrics(logs, train_eval)
 
         for key, metric_data in self._stored_metrics[train_eval].items():
             values = torch.tensor(metric_data["values"])  # type: ignore[arg-type]
@@ -669,6 +675,25 @@ class AxolotlTrainer(
         del self._stored_metrics[train_eval]
 
         return super().log(logs, start_time)
+
+    def _add_train_dataset_log_metrics(
+        self, logs: dict[str, float], train_eval: Literal["train", "eval"]
+    ) -> None:
+        """Attach train-dataset-provided metrics to the normal trainer log stream."""
+        if train_eval != "train":
+            return
+
+        train_dataset = getattr(self, "train_dataset", None)
+        if train_dataset is None:
+            return
+
+        get_trainer_log_metrics = getattr(
+            train_dataset, "get_trainer_log_metrics", None
+        )
+        if not callable(get_trainer_log_metrics):
+            return
+
+        logs.update(get_trainer_log_metrics())
 
     def store_metrics(
         self,

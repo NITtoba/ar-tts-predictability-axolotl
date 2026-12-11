@@ -1,3 +1,36 @@
+# Axolotl
+
+
+このリポジトリは、音声トークンの表現が音声合成の安定性に与える影響を調べる実験 `ar-tts-predictability` のために、小笠原海斗が改変したフォークです。
+実験では、表現条件ごとに、日本語の文章から Kanade の音声トークン列を予測するモデルを学習します。
+
+**フォーク元** [axolotl-ai-cloud/axolotl](https://github.com/axolotl-ai-cloud/axolotl)<br>
+**基点コミット** [`0e583ef`](https://github.com/axolotl-ai-cloud/axolotl/commit/0e583efeaa29dc584344d03820afda6612fb6fd2)
+
+文章と音声トークン列の組を学習データとして読み込めるように、`type: semantic-only` を追加しました。
+モデルに渡す文章には `きょう[今日]` のように読みを添えます。
+学習時に読みを省く確率は、一定にするか学習の進み具合に応じて変えるかを選べます。
+その時点での確率は学習ログに記録します。
+
+ローカルの学習ファイルや一時ファイルを除外するパターンを `.gitignore` に追加しました。
+上流の GitHub Actions や Issue テンプレートを含む `.github/` と、RunPod 用の `.runpod/` は削除しました。
+
+### 追加したファイル
+
+| 内容 | 追加したファイル |
+| --- | --- |
+| 学習データの形式と設定例 | [docs/dataset-formats/tts.qmd](docs/dataset-formats/tts.qmd) |
+| 文章と音声トークン列から学習サンプルを作成 | [src/axolotl/utils/data/semantic_only.py](src/axolotl/utils/data/semantic_only.py) |
+| 文章に読みを添え、学習中にどの読みを省くかを決定 | [src/axolotl/utils/data/dynamic_inline_reading_text.py](src/axolotl/utils/data/dynamic_inline_reading_text.py) |
+| Kanade の音声トークン列をモデルが扱う形式に変換 | [src/axolotl/utils/data/tts_shared.py](src/axolotl/utils/data/tts_shared.py) |
+| 学習データの読み込みと、読みの有無を切り替える処理のテスト | [tests/test_semantic_only_dataset.py](tests/test_semantic_only_dataset.py) |
+
+<br><br><br><br><br><br><br><br><br>
+
+---
+
+<br>
+
 <p align="center">
     <picture>
         <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/axolotl-ai-cloud/axolotl/887513285d98132142bf5db2a74eb5e0928787f1/image/axolotl_logo_digital_white.svg">
@@ -93,25 +126,6 @@ Features:
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/axolotl-ai-cloud/axolotl/blob/main/examples/colab-notebooks/colab-axolotl-example.ipynb#scrollTo=msOCO4NRmRLa)
 
-### Installation
-
-#### Using pip
-
-```bash
-pip3 install -U packaging==26.0 setuptools==75.8.0 wheel ninja
-pip3 install --no-build-isolation axolotl[flash-attn,deepspeed]
-
-# Download example axolotl configs, deepspeed configs
-axolotl fetch examples
-axolotl fetch deepspeed_configs  # OPTIONAL
-```
-
-#### Using Docker
-
-Installing with Docker can be less error prone than installing in your own environment.
-```bash
-docker run --gpus '"all"' --rm -it axolotlai/axolotl:main-latest
-```
 
 Other installation approaches are described [here](https://docs.axolotl.ai/docs/installation.html).
 

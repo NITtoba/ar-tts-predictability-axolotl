@@ -1,3 +1,8 @@
+# Modified by Kaito Ogasawara for ar-tts-predictability.
+#
+# Modifications:
+# - Added pass-through support for pre-tokenized semantic-only TTS datasets.
+
 """Data handling specific to SFT."""
 
 import logging
@@ -88,6 +93,9 @@ def get_dataset_wrapper(
         f"Loading dataset: {dataset_config['path']} with base_type: "
         f"{dataset_base_type} and prompt_style: {dataset_prompt_style}"
     )
+
+    if dataset_base_type == "semantic-only":
+        return dataset, UnsupportedPrompter()
 
     # Dataset is already tokenized
     if _is_dataset_already_tokenized(dataset):

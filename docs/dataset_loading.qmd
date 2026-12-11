@@ -6,6 +6,12 @@ toc: true
 toc-depth: 5
 ---
 
+**Modified by Kaito Ogasawara for ar-tts-predictability.**
+
+Modifications:
+
+- Added a semantic-only TTS dataset loading example.
+
 ## Overview
 
 Datasets can be loaded in a number of different ways depending on the how it is saved (the extension of the file) and where it is stored.
@@ -236,6 +242,28 @@ Ensure you have the following environment variables set:
 - `AZURE_STORAGE_ACCOUNT_KEY`
 
 Other environment variables that can be set can be found in [adlfs docs](https://github.com/fsspec/adlfs?tab=readme-ov-file#setting-credentials)
+
+## Semantic-only TTS Dataset
+
+The added dataset type is `semantic-only`, for text paired with Kanade
+semantic token IDs. It converts each row into pre-tokenized SFT samples.
+`audio_column` defaults to `semantic_tokens`.
+
+```yaml
+datasets:
+  - path: /path/to/semantic_dataset
+    type: semantic-only
+    text_columns: text
+    audio_column: semantic_tokens
+    drop_empty: true
+    no_space: true
+    ruby_dropout_scheduler: cosine
+    ruby_dropout_start_prob: 0.0
+    ruby_dropout_end_prob: 0.5
+```
+
+This type contains no global tokens and requires no `codec` setting.
+See [Semantic-only TTS Dataset Format](dataset-formats/tts.qmd) for details.
 
 #### OCI
 

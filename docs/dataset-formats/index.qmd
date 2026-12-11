@@ -6,6 +6,11 @@ toc: true
 toc-depth: 5
 ---
 
+**Modified by Kaito Ogasawara for ar-tts-predictability.**
+
+Modifications:
+
+- Added the semantic-only TTS dataset format.
 
 Axolotl is a training framework that aims to make the process convenient yet flexible to users by simply passing a config yaml file.
 
@@ -124,6 +129,8 @@ A flow chart is as follows:
 
 4. Is your dataset in an "instruct" format, containing `{ instruction, response }`? If yes, check [Instruction Dataset](#instruction-dataset)
 
+5. Is your dataset a semantic-only text-to-speech dataset with text plus semantic token ids? If yes, check [Semantic-only TTS Dataset Format](#semantic-only-tts-dataset-format)
+
 If you went through the flow chart and did not find one that matches, it is recommended to preprocess your dataset into one of the above or create a thread on Github Discussion.
 
 ::: {.callout-tip}
@@ -196,6 +203,14 @@ datasets:
 ```
 
 Reference: [Template Free Documentation](template_free.qmd).
+
+### Semantic-only TTS Dataset Format
+
+The added dataset type is `type: semantic-only`. It converts text and Kanade
+semantic audio token IDs into pre-tokenized SFT samples with inline readings.
+The audio sequence contains no global tokens.
+
+Reference: [Semantic-only TTS Dataset Documentation](tts.qmd).
 
 ### Conversation Dataset
 

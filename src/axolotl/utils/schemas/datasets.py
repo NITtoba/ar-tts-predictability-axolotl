@@ -1,3 +1,8 @@
+# Modified by Kaito Ogasawara for ar-tts-predictability.
+#
+# Modifications:
+# - Added semantic-only TTS dataset options, including ruby-dropout scheduling.
+
 """Pydantic models for datasets-related configuration"""
 
 from typing import Literal
@@ -88,6 +93,54 @@ class SFTDataset(BaseModel):
     )
     data_files: str | list[str] | None = Field(
         default=None, json_schema_extra={"description": "path to source data files"}
+    )
+    text_columns: str | list[str] | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Text column for `type: semantic-only`."
+        },
+    )
+    audio_column: str | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Audio token column for `type: semantic-only`; defaults to `semantic_tokens`."
+        },
+    )
+    drop_empty: bool | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Whether to drop empty text/audio rows for `type: semantic-only`."
+        },
+    )
+    no_space: bool | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Whether to omit spaces between serialized semantic tokens for `type: semantic-only`."
+        },
+    )
+    ruby_dropout_prob: float | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Constant runtime ruby dropout probability for `type: semantic-only` when the start/end probabilities are omitted."
+        },
+    )
+    ruby_dropout_scheduler: str | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Runtime ruby dropout scheduler for `type: semantic-only`; only `cosine` is supported."
+        },
+    )
+    ruby_dropout_start_prob: float | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Starting runtime ruby dropout probability at training step 0 for `type: semantic-only`."
+        },
+    )
+    ruby_dropout_end_prob: float | None = Field(
+        default=None,
+        json_schema_extra={
+            "description": "Final runtime ruby dropout probability at the last training step for `type: semantic-only`."
+        },
     )
     input_format: str | None = None
     name: str | None = Field(

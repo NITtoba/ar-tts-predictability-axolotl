@@ -1,0 +1,79 @@
+---
+title: Semantic-only TTS Dataset Format
+description: Dataset type for Kanade semantic-token text-to-speech training
+back-to-top-navigation: true
+toc: true
+toc-depth: 4
+---
+
+## Overview
+
+`type: semantic-only` converts text and semantic audio token IDs into
+pre-tokenized SFT samples with `input_ids`, `attention_mask`, and `labels`.
+Only non-streaming datasets are supported.
+
+## `type: semantic-only`
+
+`type: semantic-only` is the Kanade semantic-token TTS path. It uses inline `reading[surface]` prompts and a step-based runtime ruby-dropout
+schedule with this audio contract:
+
+```text
+<|start_semantic_token|>
+<|semantic_N|> ...
+<|end_semantic_token|>
+EOS
+```
+
+Every source audio ID is treated as a semantic ID. No global delimiter or
+global ID is inserted. The prompt portion of `labels` is `-100`; the semantic
+start delimiter, semantic IDs, end delimiter, and EOS are supervised.
+
+Expected saved-Dataset columns:
+
+```text
+text: string
+semantic_tokens: list[int]  # 0 <= ID < 12800
+semantic_length: int        # optional QA column; must match list length
+```
+
+Example config:
+
+```yaml
+datasets:
+  - path: /path/to/semantic_dataset
+    type: semantic-only
+    text_columns: text
+    audio_column: semantic_tokens
+    drop_empty: true
+    no_space: true
+    ruby_dropout_scheduler: cosine
+    ruby_dropout_start_prob: 0.0
+    ruby_dropout_end_prob: 0.5
+```
+
+The semantic-token format is fixed and requires no `codec` setting. The tokenizer must already contain
+`<|start_semantic_token|>`, `<|end_semantic_token|>`, and all
+`<|semantic_0|>` through `<|semantic_12799|>` tokens.
+
+## Runtime behavior
+
+- Uses `furigana_spans` to create inline `reading[surface]` text annotations
+  (for example, `きょう[今日]`).
+- Preprocessing saves a no-dropout representative row for worst-case packing.
+- Training re-tokenizes the prompt with stochastic ruby dropout.
+- `ruby_dropout_scheduler: cosine` transitions from
+  `ruby_dropout_start_prob` at step 0 to `ruby_dropout_end_prob` at the last step.
+- `ruby_dropout_prob` is a fixed runtime dropout rate when the start/end
+  probabilities are omitted.
+- Effective dropout is reported as `ruby_dropout_prob` in trainer logs
+  (W&B: `train/ruby_dropout_prob`).
+- Only the text prompt changes with ruby dropout; audio labels remain the same.
+- `no_space: false` inserts spaces between serialized audio tokens, while
+  `no_space: true` joins them without spaces.
+
+## Runtime requirements
+
+- `furigana_spans` and a tokenizer with `eos_token_id` are required.
+- `text_columns` must name a string column.
+- `audio_column` defaults to `semantic_tokens`. An optional
+  `semantic_length` must match the actual token count.

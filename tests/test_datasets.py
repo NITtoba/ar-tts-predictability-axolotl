@@ -1,3 +1,8 @@
+# Modified by Kaito Ogasawara for ar-tts-predictability.
+#
+# Modifications:
+# - Added tests that dataset-provided metrics appear only in training logs.
+
 """Test dataset loading under various conditions."""
 
 import shutil
@@ -7,16 +12,18 @@ from typing import Any, Generator
 from unittest.mock import patch
 
 import pytest
-from datasets import Dataset
+from datasets import Dataset, concatenate_datasets
 from huggingface_hub import snapshot_download
 from transformers import PreTrainedTokenizer
 
+from axolotl.core.trainers.base import AxolotlTrainer
 from axolotl.loaders.tokenizer import load_tokenizer
 from axolotl.utils.data.rl import prepare_preference_datasets
 from axolotl.utils.data.sft import (
     _load_tokenized_prepared_datasets,
 )
 from axolotl.utils.dict import DictDefault
+from axolotl.utils.trainer import add_position_ids
 
 from tests.constants import (
     ALPACA_MESSAGES_CONFIG_OG,
@@ -156,6 +163,22 @@ class TestDatasetPreparation:
             assert "input_ids" in dataset.features
             assert "attention_mask" in dataset.features
             assert "labels" in dataset.features
+
+    def test_axolotl_trainer_adds_train_dataset_log_metrics(self):
+        class DatasetWithTrainerMetrics:
+            def get_trainer_log_metrics(self):
+                return {"ruby_dropout_prob": 0.42}
+
+        trainer = AxolotlTrainer.__new__(AxolotlTrainer)
+        trainer.train_dataset = DatasetWithTrainerMetrics()
+
+        train_logs = {"loss": 1.0}
+        trainer._add_train_dataset_log_metrics(train_logs, "train")
+        assert train_logs["ruby_dropout_prob"] == pytest.approx(0.42)
+
+        eval_logs = {"eval_loss": 1.0}
+        trainer._add_train_dataset_log_metrics(eval_logs, "eval")
+        assert "ruby_dropout_prob" not in eval_logs
 
     @enable_hf_offline
     def test_load_from_dir_of_parquet(self, tokenizer, dataset_fixture):
